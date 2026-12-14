@@ -1,0 +1,15 @@
+{
+  "name": "Fichas DnD Midgard",
+  "description": "Fichas de personagem com rolagens automáticas de ataque, dano e salvaguardas, animação de dados e histórico.",
+  "version": "1.0.0",
+  "manifest_version": 1,
+  "action": {
+    "title": "Fichas DnD Midgard",
+    "icon": "/fichas-dnd-midgard/icon.svg",
+    "popover": "/fichas-dnd-midgard/app-v34.html",
+    "width": 500,
+    "height": 640
+  },
+  "background_url": "/fichas-dnd-midgard/fundo-v19.html",
+  "author": "mateuscapis"
+}
