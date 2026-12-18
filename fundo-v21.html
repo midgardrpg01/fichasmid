@@ -2,17 +2,17 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<title>Fichas DnD Midgard (fundo)</title>
+<title>Fichas D&amp;D (fundo)</title>
 </head>
 <body>
 <script type="module">
-import { OBR, aplicarDano, curarAlvo, desfazerDano, marcarTurno, sincronizarMonstro } from "./lib-v15.js";
+import { OBR, aplicarDano, curarAlvo, desfazerDano, marcarTurno, sincronizarMonstro } from "./lib-v16.js";
 
-const CANAL = "fichas-dnd-midgard/roll";
-const POPOVER = "fichas-dnd-midgard-roll";
-const CANAL_DESFAZER = "fichas-dnd-midgard/desfazer"; // pedido: { rollId, tokenId, por, publico }
-const CANAL_LOG = "fichas-dnd-midgard/log";           // registro no histórico de todos (sem animação)
-const maxHist = () => Math.min(1000, Math.max(1, parseInt(localStorage.getItem("fichas-dnd-midgard:hist-max"), 10) || 200));
+const CANAL = "fichas-dnd/roll";
+const POPOVER = "fichas-dnd-roll";
+const CANAL_DESFAZER = "fichas-dnd/desfazer"; // pedido: { rollId, tokenId, por, publico }
+const CANAL_LOG = "fichas-dnd/log";           // registro no histórico de todos (sem animação)
+const maxHist = () => Math.min(1000, Math.max(1, parseInt(localStorage.getItem("fichas-dnd:hist-max"), 10) || 200));
 
 let souGM = false;
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -46,21 +46,21 @@ function resumo(r) {
 function meInteressa(r) {
   if (souGM || r.de === OBR.player.id) return true;
   try {
-    const meus = JSON.parse(localStorage.getItem("fichas-dnd-midgard:personagens") || "[]");
+    const meus = JSON.parse(localStorage.getItem("fichas-dnd:personagens") || "[]");
     return !!(r.alvo && r.alvo.tokenId && meus.some((c) => c.tokenId === r.alvo.tokenId));
   } catch (e) { return false; }
 }
 
 async function mostrarAnimacao(rolagem) {
   let leve = false;
-  try { leve = localStorage.getItem("fichas-dnd-midgard:leve") === "1"; } catch (e) { /* sem armazenamento */ }
+  try { leve = localStorage.getItem("fichas-dnd:leve") === "1"; } catch (e) { /* sem armazenamento */ }
   if (leve) { if (meInteressa(rolagem)) await OBR.notification.show(resumo(rolagem), "INFO"); return; }
   try { await OBR.popover.close(POPOVER); } catch (e) { /* não estava aberto */ }
   await espera(120);
   const largura = await OBR.viewport.getWidth();
   await OBR.popover.open({
     id: POPOVER,
-    url: "/fichasmid/rolagem-v14.html#" + encodeURIComponent(JSON.stringify(rolagem)),
+    url: "/rolagem-v14.html#" + encodeURIComponent(JSON.stringify(rolagem)),
     width: Math.min(380, Math.max(240, largura - 16)),
     height: Math.min(700, 340 + (rolagem.d20 && (rolagem.d20.length > 2 || rolagem.bencao) ? 44 : 0) + ((rolagem.damage ? rolagem.damage.length : 0) + (rolagem.alvo && typeof rolagem.alvo.bruto === "number" ? 1 : 0)) * 42),
     anchorReference: "POSITION",
@@ -73,24 +73,24 @@ async function mostrarAnimacao(rolagem) {
 }
 
 OBR.onReady(() => {
-  const chave = "fichas-dnd-midgard:hist:" + OBR.room.id;
+  const chave = "fichas-dnd:hist:" + OBR.room.id;
 
   // Botão direito num token: adicionar/remover da iniciativa (funciona sem ficha).
-  const INIT_KEY = "fichas-dnd-midgard/iniciativa";
+  const INIT_KEY = "fichas-dnd/iniciativa";
   const base = [
     { key: "type", value: "IMAGE" },
     { key: "layer", value: "MAP", operator: "!=" }
   ];
   OBR.contextMenu.create({
-    id: "fichas-dnd-midgard/menu-iniciativa",
+    id: "fichas-dnd/menu-iniciativa",
     icons: [
       {
-        icon: "/fichasmid/icon.svg",
+        icon: "/icon.svg",
         label: "Adicionar à iniciativa",
         filter: { every: [...base, { key: ["metadata", INIT_KEY], value: undefined }], permissions: ["UPDATE"] }
       },
       {
-        icon: "/fichasmid/icon.svg",
+        icon: "/icon.svg",
         label: "Remover da iniciativa",
         filter: { every: [...base, { key: ["metadata", INIT_KEY], value: undefined, operator: "!=" }], permissions: ["UPDATE"] }
       }
@@ -109,8 +109,8 @@ OBR.onReady(() => {
 
   // Botão direito num token (só mestre): "Adicionar ficha rápida" cria um monstro na aba Combate já ligado a esse token,
   // sem passar pela biblioteca. Serve para pôr vida nos tokens sem preparar fichas antes.
-  const MON_KEY = "fichas-dnd-midgard/monstro";
-  const MENU_RAPIDA = "fichas-dnd-midgard/menu-ficha-rapida";
+  const MON_KEY = "fichas-dnd/monstro";
+  const MENU_RAPIDA = "fichas-dnd/menu-ficha-rapida";
   let menuRapidaAtivo = false;
   const textoDoToken = (item) => {
     const t = item.text;
@@ -131,10 +131,10 @@ OBR.onReady(() => {
   }
   async function criarFichasRapidas(itens) {
     const sala = OBR.room.id;
-    const chave = "fichas-dnd-midgard:combate:" + sala;
+    const chave = "fichas-dnd:combate:" + sala;
     const lista = lerJSON(chave, []);
     const combate = Array.isArray(lista) ? lista : [];
-    const opc = lerJSON("fichas-dnd-midgard:combate-opc:" + sala, {});
+    const opc = lerJSON("fichas-dnd:combate-opc:" + sala, {});
     const usados = combate.map((x) => x.name);
     const novos = [];
     for (const item of itens) {
@@ -165,7 +165,7 @@ OBR.onReady(() => {
       OBR.contextMenu.create({
         id: MENU_RAPIDA,
         icons: [{
-          icon: "/fichasmid/icon.svg",
+          icon: "/icon.svg",
           label: "Adicionar ficha rápida",
           filter: { every: [...base, { key: ["metadata", MON_KEY], value: undefined }], permissions: ["UPDATE"] }
         }],
@@ -182,7 +182,7 @@ OBR.onReady(() => {
   // Indicador da vez na iniciativa: só o mestre desenha, para não duplicar.
   let desligarMarca = null;
   const sincronizarMarca = (meta) => {
-    const t = meta && meta["fichas-dnd-midgard/turno"];
+    const t = meta && meta["fichas-dnd/turno"];
     marcarTurno(t && t.round > 0 ? t.activeId : null);
   };
   async function iniciarMarca() {
@@ -202,7 +202,7 @@ OBR.onReady(() => {
   OBR.scene.onReadyChange(() => iniciarMarca());
 
   // Ataques direcionados: quem é dono da ficha do alvo desconta a vida (jogador ou mestre).
-  OBR.broadcast.onMessage("fichas-dnd-midgard/dano", (evento) => {
+  OBR.broadcast.onMessage("fichas-dnd/dano", (evento) => {
     const d = evento.data;
     if (d && d.tokenId && d.cura > 0) curarAlvo(d.tokenId, d.cura, OBR.room.id, d.rollId);
     if (d && d.tokenId && (d.total > 0 || (Array.isArray(d.partes) && d.partes.length))) {
@@ -220,7 +220,7 @@ OBR.onReady(() => {
     let rodada;
     try {
       const meta = await OBR.scene.getMetadata();
-      const t = meta["fichas-dnd-midgard/turno"];
+      const t = meta["fichas-dnd/turno"];
       if (t && t.round > 0) rodada = t.round;
     } catch (e) { /* sem cena */ }
     const devolvido = [];
@@ -266,7 +266,7 @@ OBR.onReady(() => {
       }
     } catch (e) { /* histórico é opcional */ }
 
-    mostrarAnimacao(rolagem).catch((e) => console.error("Fichas DnD Midgard:", e));
+    mostrarAnimacao(rolagem).catch((e) => console.error("Fichas D&D:", e));
   });
 });
 </script>
